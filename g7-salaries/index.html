@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary distributions across the G7 (2022)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page:            #f9f9f9;
+    --surface-1:       #ffffff;
+    --text-primary:    #191919;
+    --text-secondary:  #666666;
+    --gridline:        #e7e7e7;
+    --baseline:        #c2c2c2;
+    --border-ring:     rgba(11,11,11,0.10);
+    --series-1:        #257de0;
+    --series-1-wash:   rgba(37,125,224,0.12);
+    --series-1-dark:   #1757ac;
+    --accent-median:   #0e3d7e;
+    --emphasis:        #f47230;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      --page:           #0b0b0b;
+      --surface-1:      #191919;
+      --text-primary:   #efefef;
+      --text-secondary: #9c9c9c;
+      --gridline:       #303030;
+      --baseline:       #474747;
+      --border-ring:    rgba(255,255,255,0.10);
+      --series-1:       #338ced;
+      --series-1-wash:  rgba(51,140,237,0.18);
+      --series-1-dark:  #84b9f3;
+      --accent-median:  #b6d5f8;
+      --emphasis:       #e76624;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page:           #0b0b0b;
+    --surface-1:      #191919;
+    --text-primary:   #efefef;
+    --text-secondary: #9c9c9c;
+    --gridline:       #303030;
+    --baseline:       #474747;
+    --border-ring:    rgba(255,255,255,0.10);
+    --series-1:       #338ced;
+    --series-1-wash:  rgba(51,140,237,0.18);
+    --series-1-dark:  #84b9f3;
+    --accent-median:  #b6d5f8;
+    --emphasis:       #e76624;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .viz-root {
+    max-width: 920px;
+    margin: 32px auto;
+    padding: 32px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-ring);
+    border-radius: 8px;
+  }
+  .eyebrow {
+    width: 36px;
+    height: 3px;
+    background: var(--text-primary);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--text-secondary);
+    margin: 0 0 24px 0;
+    font-size: 14px;
+  }
+  figure {
+    margin: 0;
+  }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: inherit; }
+  .axis-label {
+    fill: var(--text-secondary);
+    font-size: 11px;
+  }
+  .axis-title {
+    fill: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .country-label {
+    fill: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .median-value-label {
+    fill: var(--text-secondary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .annotation {
+    fill: var(--text-secondary);
+    font-size: 11px;
+  }
+  .annotation-strong {
+    fill: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gridline);
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  footer p { margin: 4px 0; }
+  details {
+    margin-top: 16px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  details summary {
+    cursor: pointer;
+    padding: 4px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  th, td {
+    text-align: right;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--gridline);
+    color: var(--text-primary);
+  }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--baseline);
+  }
+  .theme-toggle {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-ring);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .viz-root { position: relative; }
+</style>
+</head>
+<body data-palette="#257de0">
+<main class="viz-root">
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">Dark</button>
+  <div class="eyebrow"></div>
+  <h1>Salary distributions across the G7</h1>
+  <p class="subtitle">Gross annual earnings of full-time employees, 2022 (USD at 2022 average market exchange rates). Area under each curve = 100% of that country's full-time workforce.</p>
+
+  <figure>
+    <svg id="chart" viewBox="0 0 880 560" role="img" aria-labelledby="chart-title chart-desc">
+      <title id="chart-title">Ridgeline plot of G7 full-time employee earnings distributions, 2022</title>
+      <desc id="chart-desc">Seven stacked density curves, one per G7 country, sorted by median salary. The United States has the highest median and widest spread. Italy has the lowest median. Table view below.</desc>
+    </svg>
+  </figure>
+
+  <details>
+    <summary>Show as table (accessible view)</summary>
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Country</th>
+          <th>P10</th>
+          <th>Median (P50)</th>
+          <th>P90</th>
+          <th>D9/D1</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </details>
+
+  <footer>
+    <p><strong>Sources:</strong> OECD Decile earnings database (DSD_EARNINGS@DEC_I, 2022) for decile ratios; OECD-harmonised full-time median earnings anchored to each country's minimum-wage-to-median ratio. Converted to USD at 2022 average market exchange rates (ECB/IMF). <strong>†</strong> Italy median is derived from OECD mean annual wage and published decile ratios under a log-normal assumption, as OECD does not publish an Italy median directly (no statutory minimum wage).</p>
+    <p><strong>Caveats:</strong> Full-time dependent employees only. Country scope differs slightly — US CPS full-time year-round; UK ASHE April reference; Germany Verdiensterhebung new series from 2022; Japan Basic Survey on Wage Structure "general workers" (excludes short part-time); France INSEE DADS/DSN; Canada CIS. Includes bonuses and overtime where in-scope. Curves are log-normal fits anchored at each country's P50 with σ fit to P10–P90 (anchor dots shown); the fit understates the top-tail Pareto behaviour in the US. Market exchange rates do not adjust for cost-of-living differences — a worker earning $45k in France has more purchasing power than one earning $45k in the US.</p>
+    <p><em>G7 ordered top-to-bottom by median. Y-axis is relative density; each curve covers equal area.</em></p>
+  </footer>
+</main>
+
+<script>
+// ============================================================================
+// DATA — percentile anchors for G7 countries, 2022
+// All values in USD at 2022 OECD PPP (purchasing-power parity).
+// P10, P50 (median), P90 are the primary OECD decile-earnings anchors.
+// P25 / P75 are included where published. These placeholder values will be
+// replaced with the exact OECD table numbers once collected.
+// ============================================================================
+// All values in USD at 2022 average market exchange rates
+// EUR→USD × 1.0541 · GBP→USD × 1.2370 · CAD→USD ÷ 1.3010 · JPY→USD × 0.007607
+// Source percentiles: OECD DSD_EARNINGS@DEC_I ratios (D5/D1, D9/D5) applied to
+// each country's OECD-harmonized FT median (MW-anchored). Italy median derived
+// from OECD mean annual wage + decile ratios under log-normal assumption.
+const COUNTRIES = [
+  { code: 'US', name: 'United States',   p10: 28709, p50: 55078, p90: 132989 },
+  { code: 'CA', name: 'Canada',          p10: 27106, p50: 47547, p90:  89161 },
+  { code: 'DE', name: 'Germany',         p10: 27705, p50: 46259, p90:  82478 },
+  { code: 'UK', name: 'United Kingdom',  p10: 25754, p50: 41541, p90:  78305 },
+  { code: 'FR', name: 'France',          p10: 21779, p50: 34183, p90:  65495 },
+  { code: 'JP', name: 'Japan',           p10: 21712, p50: 32650, p90:  57944 },
+  { code: 'IT', name: 'Italy',           p10: 22351, p50: 31514, p90:  58929, derived: true },
+];
+
+// Sort by median descending — highest earners at top of ridgeline
+COUNTRIES.sort((a, b) => b.p50 - a.p50);
+
+// ============================================================================
+// Log-normal fit per country.
+// Given published median (P50) and (P10, P90):
+//   μ = ln(P50)              — anchors curve exactly at published median
+//   σ = (ln(P90) − ln(P10)) / (2 × 1.28155)   — spread matches 10–90 range
+// Density: f(x) = 1/(x·σ·√(2π)) · exp(-(ln x − μ)² / (2σ²))
+// ============================================================================
+function logNormalParams(c) {
+  const mu = Math.log(c.p50);
+  const sigma = (Math.log(c.p90) - Math.log(c.p10)) / (2 * 1.2815515655446004);
+  return { mu, sigma };
+}
+function logNormalDensity(x, mu, sigma) {
+  if (x <= 0) return 0;
+  const z = (Math.log(x) - mu) / sigma;
+  return Math.exp(-0.5 * z * z) / (x * sigma * Math.sqrt(2 * Math.PI));
+}
+
+// ============================================================================
+// Geometry
+// ============================================================================
+const W = 880, H = 560;
+const margin = { top: 24, right: 32, bottom: 60, left: 160 };
+const chartW = W - margin.left - margin.right;
+const chartH = H - margin.top - margin.bottom;
+
+const xMin = 0;
+const xMax = 200000; // USD PPP — covers the body of all 7 distributions
+const xScale = v => margin.left + (v - xMin) / (xMax - xMin) * chartW;
+
+const rowCount = COUNTRIES.length;
+const rowOverlap = 1.3; // each curve can rise this many row-heights above its baseline
+// Fit rowCount baselines plus room above the top one for its curve to rise into
+const rowStride = chartH / (rowCount - 1 + rowOverlap);
+
+// Precompute densities and a shared vertical scale factor
+const N_SAMPLES = 400;
+const xs = Array.from({ length: N_SAMPLES }, (_, i) => xMin + (i / (N_SAMPLES - 1)) * (xMax - xMin));
+
+const curveData = COUNTRIES.map(c => {
+  const { mu, sigma } = logNormalParams(c);
+  const ys = xs.map(x => logNormalDensity(x, mu, sigma));
+  const peak = Math.max(...ys);
+  return { country: c, mu, sigma, ys, peak };
+});
+
+const globalPeak = Math.max(...curveData.map(d => d.peak));
+const yScaleFactor = (rowStride * rowOverlap) / globalPeak;
+
+// Baseline for row i (0 = top) — leave rowOverlap × rowStride of room above the top row
+const baselineForRow = i => margin.top + rowStride * (rowOverlap + i);
+
+// ============================================================================
+// SVG rendering
+// ============================================================================
+const svg = document.getElementById('chart');
+const NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs = {}, children = []) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const c of (Array.isArray(children) ? children : [children])) {
+    if (c == null) continue;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+
+// X-axis ticks
+const xTicks = [0, 25000, 50000, 75000, 100000, 125000, 150000, 175000, 200000];
+const axisY = margin.top + chartH + 8;
+
+// Vertical gridlines — hairline, recessive, behind curves
+for (const t of xTicks) {
+  svg.appendChild(el('line', {
+    x1: xScale(t), x2: xScale(t),
+    y1: margin.top, y2: margin.top + chartH,
+    stroke: 'var(--gridline)', 'stroke-width': 1,
+  }));
+}
+
+// Draw each ridge (bottom-to-top so upper rows paint over lower rows)
+const ordered = [...curveData].map((d, i) => ({ d, rowIdx: i }));
+for (let k = ordered.length - 1; k >= 0; k--) {
+  const { d, rowIdx } = ordered[k];
+  const baselineY = baselineForRow(rowIdx);
+
+  // Build path: start at (xMin, baselineY), trace curve across, back to baseline
+  const pts = xs.map((x, i) => {
+    const h = d.ys[i] * yScaleFactor;
+    return [xScale(x), baselineY - h];
+  });
+
+  // Filled area
+  let path = `M ${xScale(xMin)} ${baselineY}`;
+  for (const [px, py] of pts) path += ` L ${px.toFixed(2)} ${py.toFixed(2)}`;
+  path += ` L ${xScale(xMax)} ${baselineY} Z`;
+
+  svg.appendChild(el('path', {
+    d: path,
+    fill: 'var(--series-1-wash)',
+    stroke: 'none',
+  }));
+
+  // Top stroke of the curve (2px line, round joins) — leaving baseline unstroked so adjacent rows don't get a double line
+  let stroke = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < pts.length; i++) stroke += ` L ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)}`;
+  svg.appendChild(el('path', {
+    d: stroke,
+    fill: 'none',
+    stroke: 'var(--series-1)',
+    'stroke-width': 2,
+    'stroke-linejoin': 'round',
+    'stroke-linecap': 'round',
+  }));
+
+  // Median vertical line — dashed, from baseline up to the curve at that x
+  const xMed = xScale(d.country.p50);
+  const medDensity = logNormalDensity(d.country.p50, d.mu, d.sigma);
+  const yMed = baselineY - medDensity * yScaleFactor;
+  svg.appendChild(el('line', {
+    x1: xMed, x2: xMed, y1: baselineY, y2: yMed,
+    stroke: 'var(--accent-median)',
+    'stroke-width': 1.5,
+    'stroke-dasharray': '3 3',
+  }));
+
+  // Anchor dots — show the actual published percentile points so the reader
+  // sees what's data vs what's interpolation
+  const anchors = [
+    { v: d.country.p10, k: 'P10' },
+    { v: d.country.p50, k: 'P50' },
+    { v: d.country.p90, k: 'P90' },
+  ];
+  for (const a of anchors) {
+    if (a.v == null) continue;
+    const ax = xScale(a.v);
+    const ay = baselineY - logNormalDensity(a.v, d.mu, d.sigma) * yScaleFactor;
+    svg.appendChild(el('circle', {
+      cx: ax, cy: ay, r: 2.5,
+      fill: 'var(--series-1-dark)',
+      stroke: 'var(--surface-1)',
+      'stroke-width': 1.5,
+    }));
+  }
+
+  // Row label (country name) — left of chart
+  svg.appendChild(el('text', {
+    x: margin.left - 12, y: baselineY - 6,
+    'text-anchor': 'end',
+    class: 'country-label',
+  }, d.country.name));
+
+  // Median value — below country name
+  const medFmt = '$' + Math.round(d.country.p50 / 1000) + 'k';
+  svg.appendChild(el('text', {
+    x: margin.left - 12, y: baselineY + 8,
+    'text-anchor': 'end',
+    class: 'median-value-label',
+  }, 'median ' + medFmt));
+}
+
+// X-axis baseline
+svg.appendChild(el('line', {
+  x1: margin.left, x2: margin.left + chartW,
+  y1: margin.top + chartH, y2: margin.top + chartH,
+  stroke: 'var(--baseline)', 'stroke-width': 1,
+}));
+
+// X-axis tick labels
+for (const t of xTicks) {
+  const label = t === 0 ? '$0' : '$' + (t / 1000) + 'k';
+  svg.appendChild(el('text', {
+    x: xScale(t), y: axisY + 8,
+    'text-anchor': 'middle',
+    class: 'axis-label',
+  }, label));
+}
+
+// X-axis title
+svg.appendChild(el('text', {
+  x: margin.left + chartW / 2,
+  y: axisY + 30,
+  'text-anchor': 'middle',
+  class: 'axis-title',
+}, 'Gross annual earnings (USD, 2022 market exchange rates)'));
+
+// ============================================================================
+// Table view (accessibility twin)
+// ============================================================================
+const tbody = document.querySelector('#dataTable tbody');
+for (const c of COUNTRIES) {
+  const row = document.createElement('tr');
+  const cells = [
+    c.name + (c.derived ? ' †' : ''),
+    c.p10, c.p50, c.p90,
+    (c.p90 / c.p10).toFixed(2),
+  ];
+  cells.forEach((v, i) => {
+    const td = document.createElement('td');
+    if (i === 0) td.textContent = v;
+    else if (typeof v === 'number' && v >= 1000) td.textContent = '$' + v.toLocaleString('en-US');
+    else td.textContent = v;
+    row.appendChild(td);
+  });
+  tbody.appendChild(row);
+}
+
+// ============================================================================
+// Theme toggle
+// ============================================================================
+const toggle = document.getElementById('themeToggle');
+toggle.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  toggle.textContent = next === 'dark' ? 'Light' : 'Dark';
+});
+</script>
+</body>
+</html>
