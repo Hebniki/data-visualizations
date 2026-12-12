@@ -174,13 +174,13 @@
 <main class="viz-root">
   <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">Dark</button>
   <div class="eyebrow"></div>
-  <h1>Salary distributions across the G7</h1>
+  <h1>Salary distributions across major developed nations</h1>
   <p class="subtitle">Gross annual earnings of full-time employees, 2022 (USD at 2022 average market exchange rates). Area under each curve = 100% of that country's full-time workforce.</p>
 
   <figure>
-    <svg id="chart" viewBox="0 0 880 560" role="img" aria-labelledby="chart-title chart-desc">
-      <title id="chart-title">Ridgeline plot of G7 full-time employee earnings distributions, 2022</title>
-      <desc id="chart-desc">Seven stacked density curves, one per G7 country, sorted by median salary. The United States has the highest median and widest spread. Italy has the lowest median. Table view below.</desc>
+    <svg id="chart" viewBox="0 0 880 640" role="img" aria-labelledby="chart-title chart-desc">
+      <title id="chart-title">Ridgeline plot of G7 + Denmark full-time employee earnings distributions, 2022</title>
+      <desc id="chart-desc">Eight stacked density curves, one per country (G7 plus Denmark), sorted by median salary. Denmark has the highest median. The United States has the widest spread. Italy has the lowest median. Table view below.</desc>
     </svg>
   </figure>
 
@@ -201,9 +201,9 @@
   </details>
 
   <footer>
-    <p><strong>Sources:</strong> OECD Decile earnings database (DSD_EARNINGS@DEC_I, 2022) for decile ratios; OECD-harmonised full-time median earnings anchored to each country's minimum-wage-to-median ratio. Converted to USD at 2022 average market exchange rates (ECB/IMF). <strong>†</strong> Italy median is derived from OECD mean annual wage and published decile ratios under a log-normal assumption, as OECD does not publish an Italy median directly (no statutory minimum wage).</p>
+    <p><strong>Sources:</strong> OECD Decile earnings database (DSD_EARNINGS@DEC_I, 2022) for decile ratios; OECD-harmonised full-time median earnings anchored to each country's minimum-wage-to-median ratio. Converted to USD at 2022 average market exchange rates (ECB/IMF). <strong>†</strong> Italy and Denmark medians are derived from OECD mean annual wage and published decile ratios under a log-normal assumption, as OECD does not publish these medians directly (neither country has a statutory national minimum wage — Denmark's wage floor is set by collective bargaining).</p>
     <p><strong>Caveats:</strong> Full-time dependent employees only. Country scope differs slightly — US CPS full-time year-round; UK ASHE April reference; Germany Verdiensterhebung new series from 2022; Japan Basic Survey on Wage Structure "general workers" (excludes short part-time); France INSEE DADS/DSN; Canada CIS. Includes bonuses and overtime where in-scope. Curves are log-normal fits anchored at each country's P50 with σ fit to P10–P90 (anchor dots shown); the fit understates the top-tail Pareto behaviour in the US. Market exchange rates do not adjust for cost-of-living differences — a worker earning $45k in France has more purchasing power than one earning $45k in the US.</p>
-    <p><em>G7 ordered top-to-bottom by median. Y-axis is relative density; each curve covers equal area.</em></p>
+    <p><em>Countries ordered top-to-bottom by median. Y-axis is relative density; each curve covers equal area.</em></p>
   </footer>
 </main>
 
@@ -216,11 +216,13 @@
 // replaced with the exact OECD table numbers once collected.
 // ============================================================================
 // All values in USD at 2022 average market exchange rates
-// EUR→USD × 1.0541 · GBP→USD × 1.2370 · CAD→USD ÷ 1.3010 · JPY→USD × 0.007607
+// EUR→USD × 1.0541 · GBP→USD × 1.2370 · CAD→USD ÷ 1.3010 · JPY→USD × 0.007607 · DKK→USD × 0.14128
 // Source percentiles: OECD DSD_EARNINGS@DEC_I ratios (D5/D1, D9/D5) applied to
-// each country's OECD-harmonized FT median (MW-anchored). Italy median derived
-// from OECD mean annual wage + decile ratios under log-normal assumption.
+// each country's OECD-harmonized FT median (MW-anchored). Italy and Denmark
+// medians derived from OECD mean annual wage + decile ratios under log-normal
+// assumption (both lack a statutory national minimum wage).
 const COUNTRIES = [
+  { code: 'DK', name: 'Denmark',         p10: 42491, p50: 63064, p90: 109467, derived: true },
   { code: 'US', name: 'United States',   p10: 28709, p50: 55078, p90: 132989 },
   { code: 'CA', name: 'Canada',          p10: 27106, p50: 47547, p90:  89161 },
   { code: 'DE', name: 'Germany',         p10: 27705, p50: 46259, p90:  82478 },
@@ -254,7 +256,7 @@ function logNormalDensity(x, mu, sigma) {
 // ============================================================================
 // Geometry
 // ============================================================================
-const W = 880, H = 560;
+const W = 880, H = 640;
 const margin = { top: 24, right: 32, bottom: 60, left: 160 };
 const chartW = W - margin.left - margin.right;
 const chartH = H - margin.top - margin.bottom;
