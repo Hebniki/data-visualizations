@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>G10 real income per capita</title>
-<meta name="claude:search" content="Interactive line chart of real GDP per capita for the eleven G10 countries from 1960 to 2025, using World Bank data. Switch between a growth index with a chosen base year, PPP levels and constant-dollar levels, pin countries to highlight them, and read small multiples and a summary table. Dark plum page with thin lines and end labels, like a newspaper economics graphic.">
+<meta name="claude:search" content="Interactive line chart of real GDP per capita for the eleven G10 countries since 1990, with history back to 1960, using World Bank data. Switch between a growth index with a chosen base year, PPP levels and constant-dollar levels, pin countries to highlight them, compare each country with the US in 1990 and 2025, and read small multiples and a summary table. Dark plum page with thin lines and end labels, like a newspaper economics graphic.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -59,6 +59,17 @@ th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--ink2);font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap}
 td.hi{color:var(--rose)}
+#gap{margin-top:18px;display:grid;gap:4px}
+.gr{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;min-height:30px;font-size:14px}
+.gr .t{position:relative;height:22px;border-left:1px solid var(--line)}
+.gr .t .u{position:absolute;top:0;bottom:0;border-left:1px dashed var(--dusk)}
+.gr .t .l{position:absolute;top:10px;height:2px;background:var(--mute)}
+.gr .t .a,.gr .t .b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%}
+.gr .t .a{border:2px solid var(--ink2);background:var(--bg)}
+.gr .t .b{background:var(--rose);border:2px solid var(--bg)}
+.gr span:last-child{white-space:nowrap;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.gax{color:var(--dusk);font-size:12px}
+@media(max-width:600px){.gr{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:4px 0}.gr .t{grid-column:1/-1;grid-row:2}.gr.gax>span{display:none}.gr.gax>div{grid-column:1/-1}}
 .notes{color:var(--ink2);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:18px}
 .notes p{max-width:90ch}
 a{color:var(--rose)}
@@ -69,8 +80,8 @@ a{color:var(--rose)}
 </head>
 <body>
 <main>
-<h1>Japan grew fastest after 1960; since 2000 the US has led and Italy has stalled</h1>
-<p class="sub">Real GDP per person in the eleven G10 countries, 1960–2025. All series from one source: the World Bank's World Development Indicators.</p>
+<h1>Since 1990 the US has pulled away from the rest of the G10, and Italy and Japan have fallen furthest behind</h1>
+<p class="sub">Real GDP per person in the eleven G10 countries, 1990–2025 (pick an earlier base year to go back to 1960). All series from one source: the World Bank's World Development Indicators.</p>
 
 <div class="figs" id="figs"></div>
 
@@ -90,6 +101,10 @@ a{color:var(--rose)}
   <svg id="main" role="img" aria-label="Line chart of real GDP per capita for G10 countries"></svg>
   <div class="tip" id="tip"></div>
 </div>
+
+<h2>Distance from the US</h2>
+<p class="sub">GDP per person at PPP as a share of the US level, 1990 (hollow) and 2025 (solid). Only the Netherlands has kept close; everyone else has fallen back.</p>
+<div id="gap"></div>
 
 <h2>Each country against the rest</h2>
 <p class="sub">Same measure and range as the chart above. The figure on the right is the average yearly growth over the range shown.</p>
@@ -112,7 +127,7 @@ const D={"countries":[{"iso":"BEL","name":"Belgium"},{"iso":"CAN","name":"Canada
 const C=D.countries, SLOTS=['var(--s1)','var(--s2)','var(--s3)'];
 const K=D.series['NY.GDP.PCAP.KD'], P=D.series['NY.GDP.PCAP.PP.KD'];
 const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg';
-const st={mode:'idx',base:1960,log:false,pins:['USA','JPN','ITA'],hover:null};
+const st={mode:'idx',base:1990,log:false,pins:['USA','JPN','ITA'],hover:null};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt$=v=>'$'+Math.round(v).toLocaleString('en-US');
 const fmtI=v=>v>=1000?Math.round(v).toLocaleString('en-US'):v.toFixed(0);
@@ -124,13 +139,12 @@ $('#upd').textContent=K.updated;
 {
   const k=iso=>get(K,iso);
   const g=(iso,a,b)=>cagr(k(iso).get(a),k(iso).get(b),b-a);
-  const jx=k('JPN').get(2025)/k('JPN').get(1960);
-  const pp=get(P,'CHE').get(2025);
+  const pu=(iso,y)=>get(P,iso).get(y)/get(P,'USA').get(y)*100;
   const figs=[
-    [`×${jx.toFixed(1)}`,`Japan's real GDP per person, 1960 to 2025: the most of any G10 country`],
-    [`<em>${g('USA',2000,2025).toFixed(2)}%</em>`,`United States, average yearly growth since 2000, the fastest in the group`],
-    [`${g('ITA',2000,2025).toFixed(2)}%`,`Italy, average yearly growth since 2000, the slowest; output per head is barely above its 2007 peak`],
-    [`${fmt$(pp/1000)}k`,`Switzerland's GDP per person in 2025 at PPP, the highest level in the G10`]];
+    [`<em>${g('USA',1990,2025).toFixed(2)}%</em>`,`United States, average yearly growth 1990–2025, the fastest in the G10 (×${(k('USA').get(2025)/k('USA').get(1990)).toFixed(2)} in all)`],
+    [`${g('ITA',1990,2025).toFixed(2)}%`,`Italy, the slowest: real GDP per person up only ${Math.round((k('ITA').get(2025)/k('ITA').get(1990)-1)*100)}% in 35 years`],
+    [`${Math.round(pu('ITA',1990))}% → ${Math.round(pu('ITA',2025))}%`,`Italy's GDP per person at PPP as a share of the US level, 1990 to 2025`],
+    [`${g('JPN',1960,1990).toFixed(1)}% → ${g('JPN',1990,2025).toFixed(1)}%`,`Japan's yearly growth before and after 1990: from the G10's fastest to its second-slowest`]];
   $('#figs').innerHTML=figs.map(([b,s])=>`<div class="fig"><b>${b}</b><span>${s}</span></div>`).join('');
 }
 
@@ -150,7 +164,7 @@ const colorOf=iso=>{const i=st.pins.indexOf(iso);return i<0?null:SLOTS[i]};
 const slotFree=()=>[0,1,2].find(i=>!st.pins[i]);
 
 // controls
-$('#base').innerHTML=[1960,1970,1980,1990,2000,2010].map(y=>`<option${y===1960?' selected':''}>${y}</option>`).join('');
+$('#base').innerHTML=[1960,1970,1980,1990,2000,2010].map(y=>`<option${y===1990?' selected':''}>${y}</option>`).join('');
 for(const b of document.querySelectorAll('#mode button'))b.onclick=()=>{st.mode=b.dataset.v;for(const x of document.querySelectorAll('#mode button'))x.setAttribute('aria-pressed',x===b);$('#baseL').style.visibility=st.mode==='idx'?'visible':'hidden';drawAll();};
 $('#base').onchange=e=>{st.base=+e.target.value;drawAll();};
 $('#log').onchange=e=>{st.log=e.target.checked;drawAll();};
@@ -169,7 +183,7 @@ function scales(v,W,H,m){
   let lo=Infinity,hi=-Infinity;
   for(const s of Object.values(v.s))for(const[,y]of s){lo=Math.min(lo,y);hi=Math.max(hi,y);}
   const ticks=yTicks(lo,hi);
-  if(!st.log){lo=Math.min(0,lo);}
+  if(!st.log&&st.mode!=='idx'){lo=Math.min(0,lo);}
   lo=st.log?ticks[0]:Math.min(lo,ticks[0]);hi=Math.max(hi,ticks[ticks.length-1]);
   const f=st.log?Math.log:(x=>x);
   const x=yr=>m.l+(yr-v.y0)/(v.y1-v.y0)*(W-m.l-m.r);
@@ -184,7 +198,7 @@ function yTicks(lo,hi){
     while(t.length>7)t=t.filter((_,i)=>i%2===0);
     return t;
   }
-  const lo0=Math.min(0,lo),span=hi-lo0,raw=span/5,p=Math.pow(10,Math.floor(Math.log10(raw)));
+  const lo0=st.mode==='idx'?lo:Math.min(0,lo),span=hi-lo0,raw=span/5,p=Math.pow(10,Math.floor(Math.log10(raw)));
   const step=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw);
   const out=[];for(let t=Math.floor(lo0/step)*step;t<=hi+step*0.999;t+=step)out.push(+t.toFixed(6));
   return out;
@@ -200,7 +214,7 @@ function drawMain(){
   let g='';
   for(const t of S.ticks)g+=`<g class="ax"><line x1="${m.l}" x2="${W-m.r}" y1="${S.y(t)}" y2="${S.y(t)}" ${st.mode==='idx'&&t===100?'stroke-dasharray="3 3" style="stroke:var(--dusk)"':''}/><text x="${m.l-8}" y="${S.y(t)+4}" text-anchor="end">${st.mode==='idx'?fmtI(t):(t>=1000?'$'+(t/1000)+'k':'$'+t)}</text></g>`;
   const step=(v.y1-v.y0)>40?10:5;
-  for(let yr=Math.ceil(v.y0/step)*step;yr<=v.y1;yr+=step)if(!narrow||yr%(step*2)===0||(v.y1-v.y0)<=40)g+=`<g class="ax"><text x="${S.x(yr)}" y="${H-6}" text-anchor="middle">${yr}</text></g>`;
+  for(let yr=Math.ceil(v.y0/step)*step;yr<=v.y1;yr+=step)if(!narrow||yr%(step*2)===0)g+=`<g class="ax"><text x="${S.x(yr)}" y="${H-6}" text-anchor="middle">${yr}</text></g>`;
   const order=[...C].sort((a,b)=>(!!colorOf(a.iso)-!!colorOf(b.iso))||((a.iso===st.hover)-(b.iso===st.hover)));
   for(const c of order){
     const col=colorOf(c.iso),hov=c.iso===st.hover;
@@ -261,19 +275,27 @@ function drawGrid(){
 }
 
 // table
-let sortK='g0',sortDir=-1;
+let sortK='g1',sortDir=-1;
 function drawTable(){
   const v=view(),k=new Map(C.map(c=>[c.iso,get(K,c.iso)])),p=new Map(C.map(c=>[c.iso,get(P,c.iso)]));
-  const rows=C.map(c=>{const kk=k.get(c.iso),pp=p.get(c.iso);return{name:c.name,p90:pp.get(1990),p25:pp.get(2025),x:kk.get(2025)/kk.get(1960),g0:cagr(kk.get(1960),kk.get(2025),65),g1:cagr(kk.get(1990),kk.get(2025),35),g2:cagr(kk.get(2000),kk.get(2025),25)}});
-  const cols=[['name','Country'],['p90','PPP $ 1990'],['p25','PPP $ 2025'],['x','× since 1960'],['g0','Growth 1960–2025'],['g1','Growth 1990–2025'],['g2','Growth 2000–2025']];
+  const rows=C.map(c=>{const kk=k.get(c.iso),pp=p.get(c.iso);const pu=get(P,'USA');return{name:c.name,p90:pp.get(1990),p25:pp.get(2025),r90:pp.get(1990)/pu.get(1990)*100,r25:pp.get(2025)/pu.get(2025)*100,x9:kk.get(2025)/kk.get(1990),x:kk.get(2025)/kk.get(1960),g0:cagr(kk.get(1960),kk.get(2025),65),g1:cagr(kk.get(1990),kk.get(2025),35),g2:cagr(kk.get(2000),kk.get(2025),25)}});
+  const cols=[['name','Country'],['p90','PPP $ 1990'],['p25','PPP $ 2025'],['r90','% of US 1990'],['r25','% of US 2025'],['x9','× since 1990'],['g1','Growth 1990–2025'],['g2','Growth 2000–2025'],['g0','Growth 1960–2025']];
   rows.sort((a,b)=>sortK==='name'?sortDir*a.name.localeCompare(b.name):sortDir*(a[sortK]-b[sortK]));
-  const best={};for(const[c]of cols.slice(1))best[c]=Math.max(...rows.map(r=>r[c]));
-  const f=(c,v)=>c.startsWith('p')?fmt$(v):c==='x'?'×'+v.toFixed(2):v.toFixed(2)+'%';
+  const best={};for(const[c]of cols.slice(1))best[c]=Math.max(...rows.filter(r=>!(c.startsWith('r')&&r.name==='United States')).map(r=>r[c]));
+  const f=(c,v)=>c.startsWith('p')?fmt$(v):c.startsWith('r')?Math.round(v)+'%':c.startsWith('x')?'×'+v.toFixed(2):v.toFixed(2)+'%';
   $('#tbl').innerHTML=`<thead><tr>${cols.map(([c,l])=>`<th data-k="${c}" aria-sort="${c===sortK?(sortDir>0?'ascending':'descending'):'none'}">${l}${c===sortK?(sortDir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(([c])=>c==='name'?`<td>${esc(r.name)}</td>`:`<td class="${r[c]===best[c]?'hi':''}">${f(c,r[c])}</td>`).join('')}</tr>`).join('')}</tbody>`;
   for(const th of document.querySelectorAll('#tbl th'))th.onclick=()=>{if(sortK===th.dataset.k)sortDir=-sortDir;else{sortK=th.dataset.k;sortDir=th.dataset.k==='name'?1:-1;}drawTable();};
 }
 
+function drawGap(){
+  const pu=(iso,y)=>get(P,iso).get(y)/get(P,'USA').get(y)*100;
+  const rows=C.filter(c=>c.iso!=='USA').map(c=>({c,a:pu(c.iso,1990),b:pu(c.iso,2025)})).sort((x,y)=>y.b-x.b);
+  const lo=50,hi=150,X=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+  $('#gap').innerHTML=rows.map(r=>`<div class="gr"><span>${esc(r.c.name)}</span><div class="t" title="${esc(r.c.name)}: ${Math.round(r.a)}% in 1990, ${Math.round(r.b)}% in 2025"><div class="u" style="left:${X(100)}"></div><div class="l" style="left:${X(Math.min(r.a,r.b))};width:calc(${X(Math.max(r.a,r.b))} - ${X(Math.min(r.a,r.b))})"></div><div class="a" style="left:${X(r.a)}"></div><div class="b" style="left:${X(r.b)}"></div></div><span>${Math.round(r.a)}% → ${Math.round(r.b)}%</span></div>`).join('')
+   +`<div class="gr gax"><span></span><div style="position:relative;height:16px">${[50,75,100,125,150].map(v=>`<span style="position:absolute;left:${X(v)};transform:translateX(${v===50?'0':v===150?'-100%':'-50%'})">${v===100?'US = 100':v+'%'}</span>`).join('')}</div><span></span></div>`;
+}
 function drawAll(){chips();drawMain();drawGrid();drawTable();}
+drawGap();
 const ro=new ResizeObserver(()=>{drawMain();drawGrid();});
 ro.observe($('#wrap'));
 drawAll();

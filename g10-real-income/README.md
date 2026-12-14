@@ -1,6 +1,6 @@
 # G10 real income per capita, 1960–2025
 
-Interactive chart of real GDP per person for the eleven G10 countries, all from the World Bank's World Development Indicators:
+Interactive chart of real GDP per person for the eleven G10 countries since 1990 (history back to 1960), all from the World Bank's World Development Indicators:
 
 - `NY.GDP.PCAP.KD`: GDP per capita, constant 2015 US$ (1960–2025): growth index and constant-dollar levels
 - `NY.GDP.PCAP.PP.KD`: GDP per capita, PPP, constant 2021 international $ (1990–2025): comparable levels
