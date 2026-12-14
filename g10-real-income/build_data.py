@@ -9,7 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 NAMES = {'BEL': 'Belgium', 'CAN': 'Canada', 'FRA': 'France', 'DEU': 'Germany', 'ITA': 'Italy',
          'JPN': 'Japan', 'NLD': 'Netherlands', 'SWE': 'Sweden', 'CHE': 'Switzerland',
-         'GBR': 'United Kingdom', 'USA': 'United States'}
+         'GBR': 'United Kingdom', 'USA': 'United States',
+         'DNK': 'Denmark', 'ESP': 'Spain'}
 INDICATORS = ['NY.GDP.PCAP.KD', 'NY.GDP.PCAP.PP.KD']
 URL = 'https://api.worldbank.org/v2/country/{c}/indicator/{i}?format=json&per_page=2000&date=1960:2030'
 
